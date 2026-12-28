@@ -25,13 +25,13 @@ export type Database = {
           Tables: {
             "albums": {
                   Row: {
-                    "artist": string,"cover_url": string | null,"fetched_at": string,"id": string,"name": string,"release_date": string | null
+                    "artist": string,"cover_url": string | null,"fetched_at": string,"genre": string | null,"id": string,"name": string,"release_date": string | null
                   }
                   Insert: {
-                    "artist": string,"cover_url"?: string | null,"fetched_at"?: string,"id": string,"name": string,"release_date"?: string | null
+                    "artist": string,"cover_url"?: string | null,"fetched_at"?: string,"genre"?: string | null,"id": string,"name": string,"release_date"?: string | null
                   }
                   Update: {
-                    "artist"?: string,"cover_url"?: string | null,"fetched_at"?: string,"id"?: string,"name"?: string,"release_date"?: string | null
+                    "artist"?: string,"cover_url"?: string | null,"fetched_at"?: string,"genre"?: string | null,"id"?: string,"name"?: string,"release_date"?: string | null
                   }
                   Relationships: [
                     
