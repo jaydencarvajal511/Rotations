@@ -74,7 +74,7 @@ export function ListView({ title, status, entries, initialParams }: Props) {
       </header>
 
       {sortOpen && entries.length > 0 ? (
-        <div id="sort-menu" role="group" aria-label="Sort by" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div id="sort-menu" role="group" aria-label="Sort by" className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
           {SORT_KEYS.map((key) => (
             <SortButton key={key} sortKey={key} params={params} onSelect={() => update(nextSort(params, key))} />
           ))}
@@ -104,7 +104,12 @@ export function ListView({ title, status, entries, initialParams }: Props) {
         <ul aria-label={title} className="grid gap-3 sm:grid-cols-3">
           {visible.map((entry) => (
             <li key={entry.id}>
-              <AlbumRow album={entry.album} onSelect={() => setSelectedId(entry.id)} responsiveGrid />
+              <AlbumRow
+                album={entry.album}
+                onSelect={() => setSelectedId(entry.id)}
+                responsiveGrid
+                showGenre={params.sort === "genre"}
+              />
             </li>
           ))}
         </ul>
@@ -132,7 +137,8 @@ function SortButton({ sortKey, params, onSelect }: { sortKey: SortKey; params: L
       aria-pressed={active}
       className={cn(
         buttonVariants({ variant: active ? "default" : "outline" }),
-        "justify-center",
+        // An odd button out fills its row instead of leaving a gap
+        "justify-center odd:last:col-span-2 md:odd:last:col-span-1",
       )}
     >
       {SORT_LABELS[sortKey]}

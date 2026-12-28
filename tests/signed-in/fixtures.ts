@@ -7,7 +7,7 @@ import type { Database } from "../../lib/supabase/database.types";
 /** Signed-in specs only run via `npm run test:e2e:local`, never against the hosted project. */
 const enabled = process.env.E2E_LOCAL_SUPABASE === "1";
 
-type Album = { id: string; name: string; artist: string; release_date: string | null };
+type Album = { id: string; name: string; artist: string; release_date: string | null; genre?: string | null };
 
 type Fixtures = {
   admin: SupabaseClient<Database>;
@@ -51,7 +51,7 @@ export const test = base.extend<Fixtures>({
     await provide(async (items) => {
       const { error: albumError } = await admin
         .from("albums")
-        .upsert(items.map(({ id, name, artist, release_date }) => ({ id, name, artist, release_date })));
+        .upsert(items.map(({ id, name, artist, release_date, genre }) => ({ id, name, artist, release_date, genre })));
       if (albumError) throw albumError;
 
       const start = Date.parse("2026-01-01T00:00:00Z");

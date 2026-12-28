@@ -6,7 +6,7 @@ import type { AlbumSummary } from "@/lib/schemas/album";
 
 import { AlbumCover } from "./album-cover";
 
-/** Cover, "artist • year", and title — v1's album popup layout. */
+/** Cover, "artist • year • genre", and title — v1's album popup layout. */
 export function AlbumDetailHeader({ album }: { album: AlbumSummary }) {
   const year = album.releaseDate?.slice(0, 4);
   return (
@@ -18,12 +18,18 @@ export function AlbumDetailHeader({ album }: { album: AlbumSummary }) {
         priority
         className="rounded-xl"
       />
-      <DialogDescription className="flex gap-2 font-medium text-primary-text">
+      <DialogDescription className="flex flex-wrap justify-center gap-x-2 font-medium text-primary-text">
         <span>{album.artist}</span>
         {year ? (
           <>
             <span aria-hidden>•</span>
             <span>{year}</span>
+          </>
+        ) : null}
+        {album.genre ? (
+          <>
+            <span aria-hidden>•</span>
+            <span>{album.genre}</span>
           </>
         ) : null}
       </DialogDescription>

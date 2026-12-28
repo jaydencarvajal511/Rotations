@@ -2,9 +2,9 @@ import { expect, test } from "./fixtures";
 
 // Fake ids far beyond Deezer's id range so they can't collide with real cached albums
 const albums = [
-  { id: "900000000000000001", name: "Back to Black", artist: "Amy Winehouse", release_date: "2006-10-27" },
-  { id: "900000000000000002", name: "folklore", artist: "Taylor Swift", release_date: "2020-07-24" },
-  { id: "900000000000000003", name: "Isolation", artist: "Kali Uchis", release_date: "2018-04-06" },
+  { id: "900000000000000001", name: "Back to Black", artist: "Amy Winehouse", release_date: "2006-10-27", genre: "R&B" },
+  { id: "900000000000000002", name: "folklore", artist: "Taylor Swift", release_date: "2020-07-24", genre: "Alternative" },
+  { id: "900000000000000003", name: "Isolation", artist: "Kali Uchis", release_date: "2018-04-06", genre: "Pop" },
 ];
 
 function listTitles(page: import("@playwright/test").Page, name: string) {
@@ -35,10 +35,15 @@ test("sorts and filters Want to Listen, and keeps it in the URL", async ({ page,
   expect(await listTitles(page, "Want to Listen")).toEqual(["Isolation", "folklore", "Back to Black"]);
   await expect(page).toHaveURL(/sort=title&dir=desc/);
 
+  await menu.getByRole("button", { name: /^Genre/ }).click();
+  expect(await listTitles(page, "Want to Listen")).toEqual(["folklore", "Isolation", "Back to Black"]);
+  await expect(page.getByRole("button", { name: /Back to Black/ })).toContainText("R&B");
+
   await page.getByRole("searchbox", { name: "Filter Want to Listen" }).fill("swift");
   expect(await listTitles(page, "Want to Listen")).toEqual(["folklore"]);
 
   // Sort and filter survive a reload
+  await expect(page).toHaveURL(/sort=genre&dir=asc/);
   await page.reload();
   await expect(page.getByRole("searchbox", { name: "Filter Want to Listen" })).toHaveValue("swift");
   expect(await listTitles(page, "Want to Listen")).toEqual(["folklore"]);

@@ -2,8 +2,8 @@ import { z } from "zod";
 
 import type { AlbumSummary } from "@/lib/schemas/album";
 
-/** v1's sort options, minus rating/genre (out of scope). */
-export const SORT_KEYS = ["added", "title", "artist", "release"] as const;
+/** v1's sort options (minus rating, which is out of scope) plus genre. */
+export const SORT_KEYS = ["added", "title", "artist", "release", "genre"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 export type SortDir = "asc" | "desc";
 
@@ -12,6 +12,7 @@ export const SORT_LABELS: Record<SortKey, string> = {
   title: "Title",
   artist: "Artist",
   release: "Release Date",
+  genre: "Genre",
 };
 
 /** Dates default to newest first, text to A→Z. */
@@ -20,13 +21,14 @@ export const DEFAULT_DIR: Record<SortKey, SortDir> = {
   title: "asc",
   artist: "asc",
   release: "desc",
+  genre: "asc",
 };
 
 export type SortableEntry = {
   id: string;
   addedAt: string;
   listenedAt: string | null;
-  album: Pick<AlbumSummary, "name" | "artist" | "releaseDate">;
+  album: Pick<AlbumSummary, "name" | "artist" | "releaseDate" | "genre">;
 };
 
 export const listParamsSchema = z.object({
@@ -79,14 +81,31 @@ export function sortEntries<T extends SortableEntry>(entries: T[], sort: SortKey
         }
         return sign * a.album.releaseDate.localeCompare(b.album.releaseDate);
       }
+      case "genre": {
+        // Unknown genres always sink to the bottom
+        if (!a.album.genre || !b.album.genre) {
+          return Number(!a.album.genre) - Number(!b.album.genre);
+        }
+        return sign * collator.compare(a.album.genre, b.album.genre);
+      }
       case "added":
         return sign * orderMade(a).localeCompare(orderMade(b));
     }
   };
 
+  // Within a genre, group each artist's albums together, A→Z either way
+  const withinGroup = (a: T, b: T): number =>
+    sort === "genre"
+      ? collator.compare(a.album.artist, b.album.artist) || collator.compare(a.album.name, b.album.name)
+      : 0;
+
   // Stable tiebreak so equal keys don't shuffle between renders
   return [...entries].sort(
-    (a, b) => compare(a, b) || orderMade(b).localeCompare(orderMade(a)) || a.id.localeCompare(b.id),
+    (a, b) =>
+      compare(a, b) ||
+      withinGroup(a, b) ||
+      orderMade(b).localeCompare(orderMade(a)) ||
+      a.id.localeCompare(b.id),
   );
 }
 

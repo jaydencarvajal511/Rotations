@@ -36,14 +36,31 @@ describe("toAlbumSummary", () => {
       artist: "Amy Winehouse",
       coverUrl: expect.stringMatching(/^https:\/\/cdn-images\.dzcdn\.net\/images\/cover\/.+1000x1000/),
       releaseDate: null,
+      genre: null,
       storeUrl: "https://www.deezer.com/album/217795",
     });
     expect(albumSummarySchema.safeParse(summary).success).toBe(true);
   });
 
-  it("includes the release date from the album endpoint", () => {
+  it("includes the release date and genre from the album endpoint", () => {
     const summary = toAlbumSummary(deezerAlbumSchema.parse(albumFixture));
     expect(summary.releaseDate).toBe("2006-10-30");
+    expect(summary.genre).toBe("R&B");
+  });
+
+  it("uses the first of several genres", () => {
+    const album = deezerAlbumSchema.parse({
+      ...albumFixture,
+      genres: { data: [{ id: 116, name: "Rap/Hip Hop" }, { id: 132, name: "Pop" }] },
+    });
+    expect(toAlbumSummary(album).genre).toBe("Rap/Hip Hop");
+  });
+
+  it("treats empty or malformed genres as unknown without rejecting the album", () => {
+    for (const genres of [{ data: [] }, { data: [{ name: "  " }] }, { data: "nope" }, null]) {
+      const album = deezerAlbumSchema.parse({ ...albumFixture, genres });
+      expect(toAlbumSummary(album)).toMatchObject({ name: "Back To Black", genre: null });
+    }
   });
 
   it("falls back to a built link and smaller cover when fields are missing", () => {

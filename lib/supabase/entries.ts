@@ -63,7 +63,7 @@ export type ListEntry = {
 export async function listEntries(supabase: Client, status: EntryStatus): Promise<ListEntry[]> {
   const { data, error } = await supabase
     .from("listening_entries")
-    .select("id, status, added_at, listened_at, albums (id, name, artist, cover_url, release_date)")
+    .select("id, status, added_at, listened_at, albums (id, name, artist, cover_url, release_date, genre)")
     .eq("status", status)
     .order("added_at", { ascending: false });
   if (error) throw error;
@@ -79,6 +79,7 @@ export async function listEntries(supabase: Client, status: EntryStatus): Promis
       artist: row.albums.artist,
       coverUrl: row.albums.cover_url,
       releaseDate: row.albums.release_date,
+      genre: row.albums.genre,
       storeUrl: catalogAlbumUrl(row.albums.id),
     },
   }));

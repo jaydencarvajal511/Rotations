@@ -58,12 +58,13 @@ describe("searchAlbums", () => {
 });
 
 describe("lookupAlbum", () => {
-  it("returns full details including the release date", async () => {
+  it("returns full details including the release date and genre", async () => {
     const fetchMock = mockFetch(albumFixture);
     await expect(lookupAlbum("217795")).resolves.toMatchObject({
       id: "217795",
       name: "Back To Black",
       releaseDate: "2006-10-30",
+      genre: "R&B",
     });
     expect(requestedUrl(fetchMock).pathname).toBe("/album/217795");
   });

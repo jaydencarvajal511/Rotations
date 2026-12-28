@@ -10,20 +10,27 @@ const actions = vi.hoisted(() => ({ markAsListened: vi.fn(), removeFromList: vi.
 vi.mock("@/lib/lists/actions", () => actions);
 vi.mock("next/navigation", () => ({ usePathname: () => "/want-to-listen" }));
 
-function entry(id: string, name: string, artist: string, releaseDate: string, addedAt: string): ListEntry {
+function entry(
+  id: string,
+  name: string,
+  artist: string,
+  releaseDate: string,
+  addedAt: string,
+  genre: string | null,
+): ListEntry {
   return {
     id,
     status: "want_to_listen",
     addedAt,
     listenedAt: null,
-    album: { id: `album-${id}`, name, artist, coverUrl: null, releaseDate, storeUrl: null },
+    album: { id: `album-${id}`, name, artist, coverUrl: null, releaseDate, genre, storeUrl: null },
   };
 }
 
 const entries = [
-  entry("1", "folklore", "Taylor Swift", "2020-07-24", "2026-09-02T00:00:00Z"),
-  entry("2", "Back to Black", "Amy Winehouse", "2006-10-27", "2026-09-01T00:00:00Z"),
-  entry("3", "Isolation", "Kali Uchis", "2018-04-06", "2026-09-03T00:00:00Z"),
+  entry("1", "folklore", "Taylor Swift", "2020-07-24", "2026-09-02T00:00:00Z", "Alternative"),
+  entry("2", "Back to Black", "Amy Winehouse", "2006-10-27", "2026-09-01T00:00:00Z", "R&B"),
+  entry("3", "Isolation", "Kali Uchis", "2018-04-06", "2026-09-03T00:00:00Z", null),
 ];
 const defaults = { sort: "added", dir: "desc", q: "" } as const;
 
@@ -65,6 +72,20 @@ describe("ListView", () => {
     await user.click(within(menu).getByRole("button", { name: /^title/i }));
     expect(titles()).toEqual(["Isolation", "folklore", "Back to Black"]);
     expect(within(menu).getByRole("button", { name: /^title/i })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("sorts by genre and shows each album's genre while it does", async () => {
+    const user = renderList();
+    expect(screen.queryByText("R&B")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Sort" }));
+    await user.click(within(screen.getByRole("group", { name: "Sort by" })).getByRole("button", { name: /^genre/i }));
+    expect(titles()).toEqual(["folklore", "Back to Black", "Isolation"]);
+    expect(window.location.search).toBe("?sort=genre&dir=asc");
+
+    const list = screen.getByRole("list", { name: "Want to Listen" });
+    expect(within(list).getByRole("button", { name: /Back to Black/ })).toHaveTextContent("R&B");
+    expect(within(list).getByRole("button", { name: /Isolation/ })).toHaveTextContent("Unknown genre");
   });
 
   it("filters by title or artist and keeps the count of the whole list", async () => {

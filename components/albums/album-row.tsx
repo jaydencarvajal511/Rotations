@@ -8,9 +8,11 @@ type Props = {
   onSelect: () => void;
   /** Card layout on wider screens (v1's 3-column grid); rows on mobile. */
   responsiveGrid?: boolean;
+  /** Show the genre under the artist, e.g. while the list is sorted by genre. */
+  showGenre?: boolean;
 };
 
-export function AlbumRow({ album, onSelect, responsiveGrid = false }: Props) {
+export function AlbumRow({ album, onSelect, responsiveGrid = false, showGenre = false }: Props) {
   return (
     <button
       type="button"
@@ -29,6 +31,9 @@ export function AlbumRow({ album, onSelect, responsiveGrid = false }: Props) {
       <span className={cn("flex min-w-0 flex-col gap-1", responsiveGrid && "sm:items-center")}>
         <span className="line-clamp-2 font-semibold">{album.name}</span>
         <span className="truncate text-sm text-muted-foreground">{album.artist}</span>
+        {showGenre ? (
+          <span className="truncate text-xs text-muted-foreground">{album.genre ?? "Unknown genre"}</span>
+        ) : null}
       </span>
     </button>
   );

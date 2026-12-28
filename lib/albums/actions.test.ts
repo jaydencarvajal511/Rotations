@@ -34,6 +34,7 @@ const album: AlbumSummary = {
   artist: "Amy Winehouse",
   coverUrl: "https://example.com/600x600bb.jpg",
   releaseDate: "2006-10-27",
+  genre: "R&B",
   storeUrl: "https://music.apple.com/us/album/1440856219",
 };
 

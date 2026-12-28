@@ -19,6 +19,7 @@ const albums: AlbumSummary[] = [
     artist: "Amy Winehouse",
     coverUrl: null,
     releaseDate: "2006-10-27",
+    genre: null,
     storeUrl: "https://www.deezer.com/album/1",
   },
   {
@@ -27,6 +28,7 @@ const albums: AlbumSummary[] = [
     artist: "Taylor Swift",
     coverUrl: null,
     releaseDate: null,
+    genre: null,
     storeUrl: null,
   },
 ];

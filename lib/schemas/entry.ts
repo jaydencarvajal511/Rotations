@@ -21,5 +21,6 @@ export const listEntryRowSchema = z.object({
     artist: z.string(),
     cover_url: z.string().nullable(),
     release_date: z.string().nullable(),
+    genre: z.string().nullable(),
   }),
 });

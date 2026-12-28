@@ -9,8 +9,9 @@ function entry(
   releaseDate: string | null,
   addedAt: string,
   listenedAt: string | null = null,
+  genre: string | null = null,
 ): SortableEntry {
-  return { id, addedAt, listenedAt, album: { name, artist, releaseDate } };
+  return { id, addedAt, listenedAt, album: { name, artist, releaseDate, genre } };
 }
 
 const entries = [
@@ -48,6 +49,20 @@ describe("sortEntries", () => {
     expect(ids(sortEntries(entries, "release", "asc"))).toEqual(["d", "b", "a", "c"]);
   });
 
+  it("groups by genre, then artist and title, with unknown genres last", () => {
+    const byGenre = [
+      entry("pop", "Midnights", "Taylor Swift", null, "2026-01-01T00:00:00Z", null, "Pop"),
+      entry("rnb2", "Isolation", "Kali Uchis", null, "2026-01-02T00:00:00Z", null, "R&B"),
+      entry("none", "Untitled", "Someone", null, "2026-01-03T00:00:00Z", null, null),
+      entry("rnb1b", "Frank", "Amy Winehouse", null, "2026-01-04T00:00:00Z", null, "R&B"),
+      entry("alt", "OK Computer", "Radiohead", null, "2026-01-05T00:00:00Z", null, "alternative"),
+      entry("rnb1a", "Back to Black", "Amy Winehouse", null, "2026-01-06T00:00:00Z", null, "R&B"),
+    ];
+    expect(ids(sortEntries(byGenre, "genre", "asc"))).toEqual(["alt", "pop", "rnb1a", "rnb1b", "rnb2", "none"]);
+    // Reversing flips the genre order but keeps artists A→Z within each genre
+    expect(ids(sortEntries(byGenre, "genre", "desc"))).toEqual(["rnb1a", "rnb1b", "rnb2", "pop", "alt", "none"]);
+  });
+
   it("does not mutate the input", () => {
     const copy = [...entries];
     sortEntries(entries, "title", "asc");
@@ -83,6 +98,7 @@ describe("parseListParams", () => {
 
   it("uses the sort's default direction when none is given", () => {
     expect(parseListParams({ sort: "title" })).toEqual({ sort: "title", dir: "asc", q: "" });
+    expect(parseListParams({ sort: "genre" })).toEqual({ sort: "genre", dir: "asc", q: "" });
   });
 
   it("falls back on invalid values instead of throwing", () => {

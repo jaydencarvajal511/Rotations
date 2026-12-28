@@ -18,6 +18,7 @@ export async function upsertAlbum(album: AlbumSummary): Promise<void> {
       artist: album.artist,
       cover_url: album.coverUrl,
       release_date: album.releaseDate,
+      genre: album.genre,
       fetched_at: new Date().toISOString(),
     });
   if (error) throw error;

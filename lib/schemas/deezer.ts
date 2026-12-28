@@ -28,6 +28,14 @@ export const deezerAlbumSchema = z.object({
   artist: z.object({ name: z.string().min(1) }),
   /** Only on GET /album/{id}; search results omit it. */
   release_date: z.string().optional(),
+  /**
+   * Only on GET /album/{id}. Ordered, so the first entry is the primary
+   * genre. Malformed genre data degrades to none rather than failing the album.
+   */
+  genres: z
+    .object({ data: z.array(z.object({ name: z.string() })) })
+    .optional()
+    .catch(undefined),
 });
 
 /** Items are left unparsed so one malformed result doesn't fail the whole search. */
@@ -55,6 +63,12 @@ export function toReleaseDate(value: string | undefined): string | null {
   return value!;
 }
 
+/** Deezer's first listed genre, or null if it lists none. */
+export function toGenre(genres: DeezerAlbum["genres"]): string | null {
+  const name = genres?.data[0]?.name.trim();
+  return name ? name : null;
+}
+
 export function deezerAlbumUrl(albumId: string): string {
   return `https://www.deezer.com/album/${encodeURIComponent(albumId)}`;
 }
@@ -67,6 +81,7 @@ export function toAlbumSummary(album: DeezerAlbum): AlbumSummary {
     artist: album.artist.name,
     coverUrl: album.cover_xl ?? album.cover_big ?? null,
     releaseDate: toReleaseDate(album.release_date),
+    genre: toGenre(album.genres),
     storeUrl: album.link ?? deezerAlbumUrl(id),
   };
 }
