@@ -13,6 +13,7 @@ const NOT_FOUND = "That album isn't in your lists anymore.";
 function revalidateLists() {
   revalidatePath("/want-to-listen");
   revalidatePath("/listened");
+  revalidatePath("/spin");
 }
 
 export async function markAsListened(entryId: unknown): Promise<EntryActionResult> {

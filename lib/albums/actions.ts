@@ -60,6 +60,7 @@ export async function saveAlbum(albumId: unknown, list: unknown): Promise<SaveAl
   const result = await addEntry(supabase, userId, id, status);
 
   revalidatePath(LIST_PATHS[status]);
+  revalidatePath("/spin");
   return result.status === "added" ? { status: "added" } : { status: "already_saved" };
 }
 

@@ -31,6 +31,7 @@ describe.each([
     expect(helper).toHaveBeenCalledWith(expect.anything(), id);
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/want-to-listen");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/listened");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/spin");
   });
 
   it("reports an error when the entry is gone (or not the user's)", async () => {

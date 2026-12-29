@@ -56,6 +56,7 @@ describe("saveAlbum", () => {
     expect(mocks.upsertAlbum).toHaveBeenCalledWith(album);
     expect(mocks.addEntry).toHaveBeenCalledWith(expect.anything(), "user-1", album.id, list);
     expect(mocks.revalidatePath).toHaveBeenCalledWith(path);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/spin");
   });
 
   it.each(["", "LISTENED", "favorites", null])("rejects invalid list %j before touching anything", async (list) => {
