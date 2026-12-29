@@ -1,5 +1,6 @@
 import { Disc3 } from "lucide-react";
 import Image from "next/image";
+import type React from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -17,8 +18,12 @@ export function AlbumCover({ src, alt, size, className, priority }: Props) {
       <div
         role="img"
         aria-label={alt}
-        style={{ width: size, height: size }}
-        className={cn("flex shrink-0 items-center justify-center bg-muted text-muted-foreground", className)}
+        // A default size that a size class in className can override, like the <Image> below
+        style={{ "--cover-size": `${size}px` } as React.CSSProperties}
+        className={cn(
+          "flex size-(--cover-size) shrink-0 items-center justify-center bg-muted text-muted-foreground",
+          className,
+        )}
       >
         <Disc3 aria-hidden className="size-1/2" />
       </div>
