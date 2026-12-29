@@ -1,22 +1,22 @@
 "use client";
 
-import { Disc3, FolderOpen, LogOut, Search, type LucideIcon } from "lucide-react";
+import { Dices, Disc3, FolderOpen, Search, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { signOut } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 
 const LINKS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/listened", label: "Listened", icon: Disc3 },
   { href: "/want-to-listen", label: "Want to Listen", icon: FolderOpen },
+  { href: "/spin", label: "Spin", icon: Dices },
   { href: "/search", label: "Search", icon: Search },
 ];
 
 const itemClass =
   "flex flex-1 flex-col items-center gap-1 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg";
 
-/** v1's bottom bar: Listened, Want to Listen, Search, Sign out. */
+/** Listened, Want to Listen, Spin, Search. Sign out lives on the Search page. */
 export function BottomNav() {
   const pathname = usePathname();
 
@@ -41,14 +41,6 @@ export function BottomNav() {
             </li>
           );
         })}
-        <li className="flex flex-1">
-          <form action={signOut} className="flex flex-1">
-            <button type="submit" className={cn(itemClass, "text-muted-foreground hover:text-foreground")}>
-              <LogOut aria-hidden className="size-6" />
-              Sign out
-            </button>
-          </form>
-        </li>
       </ul>
     </nav>
   );

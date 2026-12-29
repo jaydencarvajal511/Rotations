@@ -1,8 +1,10 @@
-import { Search } from "lucide-react";
+import { LogOut, Search } from "lucide-react";
 import type { Metadata } from "next";
 
 import { AlbumSearchResults } from "@/components/albums/album-search-results";
+import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { signOut } from "@/lib/auth/actions";
 import { CatalogError, MAX_TERM_LENGTH, searchAlbums } from "@/lib/catalog";
 import { CATALOG_NAME } from "@/lib/catalog/links";
 import type { AlbumSummary } from "@/lib/schemas/album";
@@ -19,6 +21,19 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-4">
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight text-primary-text">Search</h1>
+        <form action={signOut}>
+          <button
+            type="submit"
+            aria-label="Sign out"
+            className={buttonVariants({ variant: "ghost", size: "icon" })}
+          >
+            <LogOut aria-hidden className="size-5" />
+          </button>
+        </form>
+      </header>
+
       <form role="search" action="/search" className="relative">
         <label htmlFor="q" className="sr-only">
           Search albums
