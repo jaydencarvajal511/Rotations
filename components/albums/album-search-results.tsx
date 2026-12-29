@@ -9,7 +9,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { AlbumSummary } from "@/lib/schemas/album";
 import type { EntryStatus } from "@/lib/schemas/entry";
 
-import { ReactionPicker } from "@/components/lists/reaction-picker";
+import { RatingPicker } from "@/components/lists/rating-picker";
 
 import { AlbumDetailHeader, StoreLink } from "./album-detail-header";
 import { AlbumRow } from "./album-row";
@@ -102,7 +102,7 @@ function AlbumDetail({
             {savingTo === "listened" ? (
               <>
                 <p className="font-medium">How was it?</p>
-                <ReactionPicker entryId={result.entryId} initial={{ rating: null, hearted: false }} />
+                <RatingPicker entryId={result.entryId} initial={null} />
               </>
             ) : null}
           </>

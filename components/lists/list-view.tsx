@@ -23,6 +23,7 @@ import type { ListEntry } from "@/lib/supabase/entries";
 import { cn } from "@/lib/utils";
 
 import { EntryDetail } from "./entry-detail";
+import { HeartToggle } from "./heart-toggle";
 import { RatePrompt } from "./rate-prompt";
 
 type Props = {
@@ -39,6 +40,7 @@ export function ListView({ title, status, entries, initialParams }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // The album just marked as listened, kept as a snapshot because it leaves this list
   const [justListened, setJustListened] = useState<ListEntry | null>(null);
+  const [heartError, setHeartError] = useState<string | null>(null);
   const sortKeys = sortKeysFor(status);
 
   const visible = useMemo(
@@ -111,19 +113,37 @@ export function ListView({ title, status, entries, initialParams }: Props) {
       ) : visible.length === 0 ? (
         <p className="py-8 text-center text-muted-foreground">No albums match “{params.q}”.</p>
       ) : (
-        <ul aria-label={title} className="grid gap-3 sm:grid-cols-3">
-          {visible.map((entry) => (
-            <li key={entry.id}>
-              <AlbumRow
-                album={entry.album}
-                onSelect={() => setSelectedId(entry.id)}
-                responsiveGrid
-                showGenre={params.sort === "genre"}
-                reaction={status === "listened" ? { rating: entry.rating, hearted: entry.hearted } : undefined}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          {heartError ? (
+            <p role="alert" className="text-center text-sm text-destructive">
+              {heartError}
+            </p>
+          ) : null}
+          <ul aria-label={title} className="grid gap-3 sm:grid-cols-3">
+            {visible.map((entry) => (
+              <li key={entry.id} className="relative">
+                <AlbumRow
+                  album={entry.album}
+                  onSelect={() => setSelectedId(entry.id)}
+                  responsiveGrid
+                  showGenre={params.sort === "genre"}
+                  rating={status === "listened" ? entry.rating : undefined}
+                  reserveTrailing={status === "listened"}
+                />
+                {status === "listened" ? (
+                  <HeartToggle
+                    entryId={entry.id}
+                    albumName={entry.album.name}
+                    hearted={entry.hearted}
+                    onError={setHeartError}
+                    // Right edge of a row; bottom-right corner of a card
+                    className="absolute top-1/2 right-3 -translate-y-1/2 sm:top-auto sm:right-2 sm:bottom-2 sm:translate-y-0"
+                  />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       <Dialog

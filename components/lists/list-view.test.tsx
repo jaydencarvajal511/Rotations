@@ -51,8 +51,8 @@ function renderList(props: Partial<Parameters<typeof ListView>[0]> = {}) {
 function titles() {
   const list = screen.getByRole("list", { name: "Want to Listen" });
   return within(list)
-    .getAllByRole("button")
-    .map((b) => b.querySelector(".font-semibold")?.textContent);
+    .getAllByRole("listitem")
+    .map((li) => li.querySelector(".font-semibold")?.textContent);
 }
 
 beforeEach(() => {
@@ -157,7 +157,6 @@ describe("ListView", () => {
   it("asks how it was right after marking as listened", async () => {
     actions.markAsListened.mockResolvedValue({ status: "ok" });
     actions.rateEntry.mockResolvedValue({ status: "ok" });
-    actions.heartEntry.mockResolvedValue({ status: "ok" });
     const user = userEvent.setup();
     const props = { title: "Want to Listen", status: "want_to_listen", initialParams: defaults } as const;
     const { rerender } = render(<ListView {...props} entries={entries} />);
@@ -171,16 +170,50 @@ describe("ListView", () => {
     expect(within(dialog).getByRole("heading", { name: "Back to Black" })).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Skip" })).toBeInTheDocument();
 
+    // Just the three faces: the heart lives on the Listened rows
+    expect(within(dialog).queryByRole("button", { name: /heart/i })).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "It was okay" }));
-    await user.click(within(dialog).getByRole("button", { name: "Hearted" }));
     expect(actions.rateEntry).toHaveBeenCalledWith("2", 2);
-    expect(actions.heartEntry).toHaveBeenCalledWith("2", true);
 
     await user.click(within(dialog).getByRole("button", { name: "Done" }));
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("shows reactions on Listened and offers the rating sort there only", async () => {
+  it("hearts a Listened album from its row", async () => {
+    actions.heartEntry.mockResolvedValue({ status: "ok" });
+    const listened: ListEntry[] = [{ ...entries[1]!, status: "listened", listenedAt: "2026-09-05T00:00:00Z" }];
+    const user = userEvent.setup();
+    const props = { title: "Listened", status: "listened", initialParams: defaults } as const;
+    const { rerender } = render(<ListView {...props} entries={listened} />);
+
+    const heart = screen.getByRole("button", { name: "Heart Back to Black" });
+    expect(heart).toHaveAttribute("aria-pressed", "false");
+    await user.click(heart);
+    expect(actions.heartEntry).toHaveBeenCalledWith("2", true);
+    // Hearting doesn't open the album
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // What the server's refreshed list sends back
+    rerender(<ListView {...props} entries={[{ ...listened[0]!, hearted: true }]} />);
+    expect(screen.getByRole("button", { name: "Heart Back to Black" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("says so when a heart can't be saved", async () => {
+    actions.heartEntry.mockResolvedValue({ status: "error", message: "That album isn't in your lists anymore." });
+    const listened: ListEntry[] = [{ ...entries[1]!, status: "listened", listenedAt: "2026-09-05T00:00:00Z" }];
+    const user = userEvent.setup();
+    render(<ListView title="Listened" status="listened" entries={listened} initialParams={defaults} />);
+    await user.click(screen.getByRole("button", { name: "Heart Back to Black" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("isn't in your lists anymore");
+    expect(screen.getByRole("button", { name: "Heart Back to Black" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("has no hearts on Want to Listen", () => {
+    renderList();
+    expect(screen.queryByRole("button", { name: /^Heart / })).not.toBeInTheDocument();
+  });
+
+  it("shows ratings on Listened and offers the rating sort there only", async () => {
     const listened: ListEntry[] = [
       { ...entries[0]!, status: "listened", listenedAt: "2026-09-04T00:00:00Z", rating: 2 },
       { ...entries[1]!, status: "listened", listenedAt: "2026-09-05T00:00:00Z", rating: 3, hearted: true },
@@ -188,12 +221,12 @@ describe("ListView", () => {
     ];
     const user = userEvent.setup();
     render(<ListView title="Listened" status="listened" entries={listened} initialParams={defaults} />);
-    expect(screen.getByRole("button", { name: /Back to Black/ })).toHaveTextContent("Liked it, Hearted");
+    expect(screen.getByRole("button", { name: /^Back to Black/ })).toHaveTextContent("Liked it");
 
     await user.click(screen.getByRole("button", { name: "Sort" }));
     await user.click(within(screen.getByRole("group", { name: "Sort by" })).getByRole("button", { name: /^rating/i }));
     const list = screen.getByRole("list", { name: "Listened" });
-    expect(within(list).getAllByRole("button").map((b) => b.querySelector(".font-semibold")?.textContent)).toEqual([
+    expect(within(list).getAllByRole("listitem").map((li) => li.querySelector(".font-semibold")?.textContent)).toEqual([
       "Back to Black",
       "folklore",
       "Isolation",

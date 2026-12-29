@@ -37,7 +37,7 @@ test("sorts and filters Want to Listen, and keeps it in the URL", async ({ page,
 
   await menu.getByRole("button", { name: /^Genre/ }).click();
   expect(await listTitles(page, "Want to Listen")).toEqual(["folklore", "Isolation", "Back to Black"]);
-  await expect(page.getByRole("button", { name: /Back to Black/ })).toContainText("R&B");
+  await expect(page.getByRole("button", { name: /^Back to Black/ })).toContainText("R&B");
 
   await page.getByRole("searchbox", { name: "Filter Want to Listen" }).fill("swift");
   expect(await listTitles(page, "Want to Listen")).toEqual(["folklore"]);
@@ -53,7 +53,7 @@ test("moves an album to Listened", async ({ page, seed }) => {
   await seed(albums.map((a) => ({ ...a, status: "want_to_listen" })));
   await page.goto("/want-to-listen");
 
-  await page.getByRole("button", { name: /Back to Black/ }).click();
+  await page.getByRole("button", { name: /^Back to Black/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "Back to Black" })).toBeVisible();
   await dialog.getByRole("button", { name: "Mark as listened" }).click();
@@ -65,7 +65,7 @@ test("moves an album to Listened", async ({ page, seed }) => {
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Listened" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Listened (1)");
-  await page.getByRole("button", { name: /Back to Black/ }).click();
+  await page.getByRole("button", { name: /^Back to Black/ }).click();
   await expect(page.getByRole("dialog").getByText(/^Listened /)).toBeVisible();
   await expect(page.getByRole("dialog").getByRole("button", { name: "Mark as listened" })).toHaveCount(0);
 });
@@ -74,7 +74,7 @@ test("removes an album from a list", async ({ page, seed }) => {
   await seed([{ ...albums[0]!, status: "listened" }]);
   await page.goto("/listened");
 
-  await page.getByRole("button", { name: /Back to Black/ }).click();
+  await page.getByRole("button", { name: /^Back to Black/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
   await expect(page.getByText("No albums listened to yet.", { exact: false })).toBeVisible();
 });

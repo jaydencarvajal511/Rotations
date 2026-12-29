@@ -11,7 +11,7 @@ function listTitles(page: import("@playwright/test").Page, name: string) {
   return page.getByRole("list", { name }).getByRole("listitem").locator(".font-semibold").allTextContents();
 }
 
-test("rates an album right after marking it listened, and keeps the reaction", async ({ page, seed }) => {
+test("rates an album right after marking it listened, and keeps the rating", async ({ page, seed }) => {
   await seed([{ ...albums[0]!, status: "want_to_listen" }]);
   await page.goto("/want-to-listen");
 
@@ -21,24 +21,39 @@ test("rates an album right after marking it listened, and keeps the reaction", a
 
   await expect(dialog.getByText("How was it?")).toBeVisible();
   await dialog.getByRole("button", { name: "Liked it" }).click();
-  await dialog.getByRole("button", { name: "Hearted" }).click();
-  await expect(dialog.getByRole("button", { name: "Hearted" })).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.getByRole("button", { name: "Liked it" })).toHaveAttribute("aria-pressed", "true");
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(dialog).toBeHidden();
 
   // Saved: the Listened row shows it, and so does the popup after a reload
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Listened" }).click();
-  await expect(page.getByRole("button", { name: /Blonde/ })).toContainText("Liked it, Hearted");
+  await expect(page.getByRole("button", { name: /^Blonde/ })).toContainText("Liked it");
   await page.reload();
-  await page.getByRole("button", { name: /Blonde/ }).click();
+  await page.getByRole("button", { name: /^Blonde/ }).click();
   await expect(page.getByRole("dialog").getByRole("button", { name: "Liked it" })).toHaveAttribute("aria-pressed", "true");
 
   // Tapping the chosen face again clears it
   await page.getByRole("dialog").getByRole("button", { name: "Liked it" }).click();
   await expect(page.getByRole("dialog").getByRole("button", { name: "Liked it" })).toHaveAttribute("aria-pressed", "false");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: /Blonde/ })).toContainText("Hearted");
-  await expect(page.getByRole("button", { name: /Blonde/ })).not.toContainText("Liked it");
+  await expect(page.getByRole("button", { name: /^Blonde/ })).not.toContainText("Liked it");
+});
+
+test("hearts an album from its Listened row", async ({ page, seed }) => {
+  await seed([{ ...albums[0]!, status: "listened" }]);
+  await page.goto("/listened");
+
+  const heart = page.getByRole("button", { name: "Heart Blonde" });
+  await expect(heart).toHaveAttribute("aria-pressed", "false");
+  await heart.click();
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Heart Blonde" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Heart Blonde" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Heart Blonde" })).toHaveAttribute("aria-pressed", "false");
 });
 
 test("sorts Listened by rating", async ({ page, seed }) => {

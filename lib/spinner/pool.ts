@@ -1,4 +1,4 @@
-import { RATING_LABELS, RATINGS } from "@/lib/lists/reactions";
+import { RATING_LABELS, RATINGS } from "@/lib/lists/ratings";
 import type { AlbumSummary } from "@/lib/schemas/album";
 import type { EntryStatus, Rating } from "@/lib/schemas/entry";
 

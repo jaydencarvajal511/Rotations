@@ -9,7 +9,7 @@ import { DialogContent } from "@/components/ui/dialog";
 import { markAsListened, removeFromList, type EntryActionResult } from "@/lib/lists/actions";
 import type { ListEntry } from "@/lib/supabase/entries";
 
-import { ReactionPicker } from "./reaction-picker";
+import { RatingPicker } from "./rating-picker";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
@@ -49,7 +49,7 @@ export function EntryDetail({
         ) : null}
 
         {entry.status === "listened" ? (
-          <ReactionPicker entryId={entry.id} initial={{ rating: entry.rating, hearted: entry.hearted }} />
+          <RatingPicker entryId={entry.id} initial={entry.rating} />
         ) : null}
 
         {entry.status === "want_to_listen" ? (
