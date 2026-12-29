@@ -38,13 +38,13 @@ export type Database = {
                   ]
                 },"listening_entries": {
                   Row: {
-                    "added_at": string,"album_id": string,"id": string,"listened_at": string | null,"status": string,"user_id": string
+                    "added_at": string,"album_id": string,"hearted": boolean,"id": string,"listened_at": string | null,"rating": number | null,"status": string,"user_id": string
                   }
                   Insert: {
-                    "added_at"?: string,"album_id": string,"id"?: string,"listened_at"?: string | null,"status": string,"user_id": string
+                    "added_at"?: string,"album_id": string,"hearted"?: boolean,"id"?: string,"listened_at"?: string | null,"rating"?: number | null,"status": string,"user_id": string
                   }
                   Update: {
-                    "added_at"?: string,"album_id"?: string,"id"?: string,"listened_at"?: string | null,"status"?: string,"user_id"?: string
+                    "added_at"?: string,"album_id"?: string,"hearted"?: boolean,"id"?: string,"listened_at"?: string | null,"rating"?: number | null,"status"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
