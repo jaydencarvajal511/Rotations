@@ -12,8 +12,8 @@ import { Input } from "@/components/ui/input";
 import {
   filterEntries,
   nextSort,
-  SORT_KEYS,
   SORT_LABELS,
+  sortKeysFor,
   sortEntries,
   type ListParams,
   type SortKey,
@@ -23,6 +23,7 @@ import type { ListEntry } from "@/lib/supabase/entries";
 import { cn } from "@/lib/utils";
 
 import { EntryDetail } from "./entry-detail";
+import { RatePrompt } from "./rate-prompt";
 
 type Props = {
   title: string;
@@ -36,6 +37,9 @@ export function ListView({ title, status, entries, initialParams }: Props) {
   const [params, setParams] = useState(initialParams);
   const [sortOpen, setSortOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The album just marked as listened, kept as a snapshot because it leaves this list
+  const [justListened, setJustListened] = useState<ListEntry | null>(null);
+  const sortKeys = sortKeysFor(status);
 
   const visible = useMemo(
     () => sortEntries(filterEntries(entries, params.q), params.sort, params.dir),
@@ -74,8 +78,14 @@ export function ListView({ title, status, entries, initialParams }: Props) {
       </header>
 
       {sortOpen && entries.length > 0 ? (
-        <div id="sort-menu" role="group" aria-label="Sort by" className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
-          {SORT_KEYS.map((key) => (
+        <div
+          id="sort-menu"
+          role="group"
+          aria-label="Sort by"
+          // Five options fit one row on wider screens; six sit as two rows of three
+          className={cn("grid grid-cols-2 gap-2 sm:grid-cols-3", sortKeys.length === 5 && "md:grid-cols-5")}
+        >
+          {sortKeys.map((key) => (
             <SortButton key={key} sortKey={key} params={params} onSelect={() => update(nextSort(params, key))} />
           ))}
         </div>
@@ -109,6 +119,7 @@ export function ListView({ title, status, entries, initialParams }: Props) {
                 onSelect={() => setSelectedId(entry.id)}
                 responsiveGrid
                 showGenre={params.sort === "genre"}
+                reaction={status === "listened" ? { rating: entry.rating, hearted: entry.hearted } : undefined}
               />
             </li>
           ))}
@@ -116,12 +127,26 @@ export function ListView({ title, status, entries, initialParams }: Props) {
       )}
 
       <Dialog
-        open={selected !== null}
+        open={selected !== null || justListened !== null}
         onOpenChange={(open) => {
-          if (!open) setSelectedId(null);
+          if (!open) {
+            setSelectedId(null);
+            setJustListened(null);
+          }
         }}
       >
-        {selected ? <EntryDetail key={selected.id} entry={selected} /> : null}
+        {justListened ? (
+          <RatePrompt key={justListened.id} entryId={justListened.id} album={justListened.album} />
+        ) : selected ? (
+          <EntryDetail
+            key={selected.id}
+            entry={selected}
+            onMarkedListened={() => {
+              setJustListened(selected);
+              setSelectedId(null);
+            }}
+          />
+        ) : null}
       </Dialog>
     </main>
   );

@@ -6,7 +6,12 @@ import type { ListEntry } from "@/lib/supabase/entries";
 
 import { SpinnerView } from "./spinner-view";
 
-const actions = vi.hoisted(() => ({ markAsListened: vi.fn(), removeFromList: vi.fn() }));
+const actions = vi.hoisted(() => ({
+  markAsListened: vi.fn(),
+  removeFromList: vi.fn(),
+  rateEntry: vi.fn(),
+  heartEntry: vi.fn(),
+}));
 vi.mock("@/lib/lists/actions", () => actions);
 
 function entry(
@@ -22,6 +27,8 @@ function entry(
     status,
     addedAt: "2026-09-01T00:00:00Z",
     listenedAt: status === "listened" ? "2026-09-02T00:00:00Z" : null,
+    rating: status === "listened" ? 3 : null,
+    hearted: false,
     album: { id: `album-${id}`, name, artist, coverUrl: null, releaseDate, genre, storeUrl: null },
   };
 }
@@ -53,6 +60,7 @@ describe("SpinnerView", () => {
     expect(spinButton()).toHaveTextContent("Spin · 3 albums");
     expect(screen.getByText(/Can’t decide\?/)).toBeInTheDocument();
     expect(filter("Lists")).toHaveTextContent("Both");
+    expect(filter("Rating")).toHaveTextContent("All");
     expect(filter("Genres")).toHaveTextContent("All (3)");
     expect(filter("Years")).toHaveTextContent("All (1977–2019)");
     expect(filter("Artists")).toHaveTextContent("All (3)");
@@ -112,6 +120,29 @@ describe("SpinnerView", () => {
     await user.click(screen.getByRole("button", { name: "Select none" }));
     expect(filter("Artists")).toHaveTextContent("2 of 3");
     expect(spinButton()).toHaveTextContent("Spin · 2 albums");
+  });
+
+  it("narrows Listened albums by rating and to hearted ones", async () => {
+    const user = renderSpinner();
+    await user.click(filter("Rating"));
+    await user.click(screen.getByRole("checkbox", { name: "Liked it" }));
+    expect(filter("Rating")).toHaveTextContent("3 of 4");
+    // Only Rumours is listened (and liked); the Want to Listen albums stay
+    expect(spinButton()).toHaveTextContent("Spin · 2 albums");
+
+    await user.click(screen.getByRole("checkbox", { name: "Only hearted albums" }));
+    expect(filter("Rating")).toHaveTextContent("Hearted · 3 of 4");
+    expect(spinButton()).toHaveTextContent("No albums match these filters");
+  });
+
+  it("asks how it was after marking the pick as listened", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    actions.markAsListened.mockResolvedValue({ status: "ok" });
+    const user = renderSpinner();
+    await user.click(spinButton());
+    await user.click(screen.getByRole("button", { name: /^Blonde by/ }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /mark as listened/i }));
+    expect(await within(screen.getByRole("dialog")).findByText("How was it?")).toBeInTheDocument();
   });
 
   it("names both ends of the year slider", async () => {

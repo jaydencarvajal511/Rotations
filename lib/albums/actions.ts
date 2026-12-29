@@ -10,7 +10,7 @@ import { addEntry, getEntryStatuses } from "@/lib/supabase/entries";
 import { createClient } from "@/lib/supabase/server";
 
 export type SaveAlbumResult =
-  | { status: "added" }
+  | { status: "added"; entryId: string }
   | { status: "already_saved" }
   | { status: "error"; message: string };
 
@@ -61,7 +61,7 @@ export async function saveAlbum(albumId: unknown, list: unknown): Promise<SaveAl
 
   revalidatePath(LIST_PATHS[status]);
   revalidatePath("/spin");
-  return result.status === "added" ? { status: "added" } : { status: "already_saved" };
+  return result.status === "added" ? { status: "added", entryId: result.entryId } : { status: "already_saved" };
 }
 
 /**

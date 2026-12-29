@@ -6,7 +6,12 @@ import type { ListEntry } from "@/lib/supabase/entries";
 
 import { ListView } from "./list-view";
 
-const actions = vi.hoisted(() => ({ markAsListened: vi.fn(), removeFromList: vi.fn() }));
+const actions = vi.hoisted(() => ({
+  markAsListened: vi.fn(),
+  removeFromList: vi.fn(),
+  rateEntry: vi.fn(),
+  heartEntry: vi.fn(),
+}));
 vi.mock("@/lib/lists/actions", () => actions);
 vi.mock("next/navigation", () => ({ usePathname: () => "/want-to-listen" }));
 
@@ -23,6 +28,8 @@ function entry(
     status: "want_to_listen",
     addedAt,
     listenedAt: null,
+    rating: null,
+    hearted: false,
     album: { id: `album-${id}`, name, artist, coverUrl: null, releaseDate, genre, storeUrl: null },
   };
 }
@@ -145,5 +152,57 @@ describe("ListView", () => {
     rerender(<ListView {...props} entries={entries.filter((e) => e.id !== "2")} />);
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("(2)");
+  });
+
+  it("asks how it was right after marking as listened", async () => {
+    actions.markAsListened.mockResolvedValue({ status: "ok" });
+    actions.rateEntry.mockResolvedValue({ status: "ok" });
+    actions.heartEntry.mockResolvedValue({ status: "ok" });
+    const user = userEvent.setup();
+    const props = { title: "Want to Listen", status: "want_to_listen", initialParams: defaults } as const;
+    const { rerender } = render(<ListView {...props} entries={entries} />);
+    await user.click(screen.getByRole("button", { name: /Back to Black/ }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /mark as listened/i }));
+
+    // The album leaves Want to Listen, but the dialog stays open on the rating step
+    rerender(<ListView {...props} entries={entries.filter((e) => e.id !== "2")} />);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("How was it?")).toBeInTheDocument();
+    expect(within(dialog).getByRole("heading", { name: "Back to Black" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Skip" })).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "It was okay" }));
+    await user.click(within(dialog).getByRole("button", { name: "Hearted" }));
+    expect(actions.rateEntry).toHaveBeenCalledWith("2", 2);
+    expect(actions.heartEntry).toHaveBeenCalledWith("2", true);
+
+    await user.click(within(dialog).getByRole("button", { name: "Done" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("shows reactions on Listened and offers the rating sort there only", async () => {
+    const listened: ListEntry[] = [
+      { ...entries[0]!, status: "listened", listenedAt: "2026-09-04T00:00:00Z", rating: 2 },
+      { ...entries[1]!, status: "listened", listenedAt: "2026-09-05T00:00:00Z", rating: 3, hearted: true },
+      { ...entries[2]!, status: "listened", listenedAt: "2026-09-06T00:00:00Z" },
+    ];
+    const user = userEvent.setup();
+    render(<ListView title="Listened" status="listened" entries={listened} initialParams={defaults} />);
+    expect(screen.getByRole("button", { name: /Back to Black/ })).toHaveTextContent("Liked it, Hearted");
+
+    await user.click(screen.getByRole("button", { name: "Sort" }));
+    await user.click(within(screen.getByRole("group", { name: "Sort by" })).getByRole("button", { name: /^rating/i }));
+    const list = screen.getByRole("list", { name: "Listened" });
+    expect(within(list).getAllByRole("button").map((b) => b.querySelector(".font-semibold")?.textContent)).toEqual([
+      "Back to Black",
+      "folklore",
+      "Isolation",
+    ]);
+  });
+
+  it("doesn't offer the rating sort on Want to Listen", async () => {
+    const user = renderList();
+    await user.click(screen.getByRole("button", { name: "Sort" }));
+    expect(within(screen.getByRole("group", { name: "Sort by" })).queryByRole("button", { name: /^rating/i })).toBeNull();
   });
 });

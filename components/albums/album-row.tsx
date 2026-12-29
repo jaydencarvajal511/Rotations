@@ -1,3 +1,4 @@
+import { ReactionBadge, type ReactionValue } from "@/components/lists/reaction-badge";
 import type { AlbumSummary } from "@/lib/schemas/album";
 import { cn } from "@/lib/utils";
 
@@ -10,9 +11,11 @@ type Props = {
   responsiveGrid?: boolean;
   /** Show the genre under the artist, e.g. while the list is sorted by genre. */
   showGenre?: boolean;
+  /** Face and heart for a listened album. */
+  reaction?: ReactionValue;
 };
 
-export function AlbumRow({ album, onSelect, responsiveGrid = false, showGenre = false }: Props) {
+export function AlbumRow({ album, onSelect, responsiveGrid = false, showGenre = false, reaction }: Props) {
   return (
     <button
       type="button"
@@ -34,6 +37,7 @@ export function AlbumRow({ album, onSelect, responsiveGrid = false, showGenre = 
         {showGenre ? (
           <span className="truncate text-xs text-muted-foreground">{album.genre ?? "Unknown genre"}</span>
         ) : null}
+        {reaction ? <ReactionBadge {...reaction} /> : null}
       </span>
     </button>
   );

@@ -9,6 +9,8 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { AlbumSummary } from "@/lib/schemas/album";
 import type { EntryStatus } from "@/lib/schemas/entry";
 
+import { ReactionPicker } from "@/components/lists/reaction-picker";
+
 import { AlbumDetailHeader, StoreLink } from "./album-detail-header";
 import { AlbumRow } from "./album-row";
 
@@ -92,9 +94,18 @@ function AlbumDetail({
 
       <div className="flex flex-col items-center gap-3">
         {result?.status === "added" ? (
-          <p role="status" className="flex items-center gap-2 font-medium">
-            <Check aria-hidden className="size-4" /> {savingTo === "listened" ? "Saved to Listened" : "Saved to Want to Listen"}
-          </p>
+          <>
+            <p role="status" className="flex items-center gap-2 font-medium">
+              <Check aria-hidden className="size-4" />{" "}
+              {savingTo === "listened" ? "Saved to Listened" : "Saved to Want to Listen"}
+            </p>
+            {savingTo === "listened" ? (
+              <>
+                <p className="font-medium">How was it?</p>
+                <ReactionPicker entryId={result.entryId} initial={{ rating: null, hearted: false }} />
+              </>
+            ) : null}
+          </>
         ) : inRotation ? (
           <p role="status" className="text-center font-medium text-destructive">
             This album is already in rotation!

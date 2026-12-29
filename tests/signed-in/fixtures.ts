@@ -13,7 +13,9 @@ type Fixtures = {
   admin: SupabaseClient<Database>;
   user: { id: string };
   /** Inserts albums and entries for the signed-in user, oldest first. */
-  seed: (items: (Album & { status: "want_to_listen" | "listened" })[]) => Promise<void>;
+  seed: (
+    items: (Album & { status: "want_to_listen" | "listened"; rating?: 1 | 2 | 3 | null; hearted?: boolean })[],
+  ) => Promise<void>;
 };
 
 export const test = base.extend<Fixtures>({
@@ -64,6 +66,8 @@ export const test = base.extend<Fixtures>({
             status: item.status,
             added_at: at,
             listened_at: item.status === "listened" ? at : null,
+            rating: item.rating ?? null,
+            hearted: item.hearted ?? false,
           };
         }),
       );

@@ -43,7 +43,7 @@ beforeEach(() => {
   mocks.getClaims.mockResolvedValue({ data: { claims: { sub: "user-1" } } });
   mocks.getEntryStatuses.mockResolvedValue({});
   mocks.lookupAlbum.mockResolvedValue(album);
-  mocks.addEntry.mockResolvedValue({ status: "added" });
+  mocks.addEntry.mockResolvedValue({ status: "added", entryId: "new-entry" });
 });
 
 describe("saveAlbum", () => {
@@ -51,7 +51,7 @@ describe("saveAlbum", () => {
     ["want_to_listen", "/want-to-listen"],
     ["listened", "/listened"],
   ] as const)("caches catalog metadata and adds the entry to %s", async (list, path) => {
-    await expect(saveAlbum(album.id, list)).resolves.toEqual({ status: "added" });
+    await expect(saveAlbum(album.id, list)).resolves.toEqual({ status: "added", entryId: "new-entry" });
     expect(mocks.lookupAlbum).toHaveBeenCalledWith(album.id);
     expect(mocks.upsertAlbum).toHaveBeenCalledWith(album);
     expect(mocks.addEntry).toHaveBeenCalledWith(expect.anything(), "user-1", album.id, list);

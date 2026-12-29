@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default async function ListenedPage({ searchParams }: PageProps<"/listened">) {
   const [entries, params] = await Promise.all([
     createClient().then((supabase) => listEntries(supabase, "listened")),
-    searchParams.then(parseListParams),
+    searchParams.then((p) => parseListParams(p, "listened")),
   ]);
   return <ListView title="Listened" status="listened" entries={entries} initialParams={params} />;
 }

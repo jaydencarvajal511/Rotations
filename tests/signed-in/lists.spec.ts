@@ -58,6 +58,8 @@ test("moves an album to Listened", async ({ page, seed }) => {
   await expect(dialog.getByRole("heading", { name: "Back to Black" })).toBeVisible();
   await dialog.getByRole("button", { name: "Mark as listened" }).click();
 
+  // Straight on to the optional rating step, which can be skipped
+  await dialog.getByRole("button", { name: "Skip" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Want to Listen (2)");
 

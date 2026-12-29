@@ -1,9 +1,12 @@
+import { RATING_LABELS, RATINGS } from "@/lib/lists/reactions";
 import type { AlbumSummary } from "@/lib/schemas/album";
-import type { EntryStatus } from "@/lib/schemas/entry";
+import type { EntryStatus, Rating } from "@/lib/schemas/entry";
 
 export type SpinnableEntry = {
   id: string;
   status: EntryStatus;
+  rating: Rating | null;
+  hearted: boolean;
   album: Pick<AlbumSummary, "artist" | "releaseDate" | "genre">;
 };
 
@@ -23,6 +26,10 @@ export type SpinFilters = {
   excludedArtists: ReadonlySet<string>;
   /** Null means every year, including albums without one. */
   years: YearRange | null;
+  /** Ratings to leave out, null meaning unrated. Only applies to Listened albums. */
+  excludedRatings: ReadonlySet<Rating | null>;
+  /** Only hearted albums, which also means only Listened ones. */
+  heartedOnly: boolean;
 };
 
 export const ALL_SELECTED: SpinFilters = {
@@ -30,18 +37,24 @@ export const ALL_SELECTED: SpinFilters = {
   excludedGenres: new Set(),
   excludedArtists: new Set(),
   years: null,
+  excludedRatings: new Set(),
+  heartedOnly: false,
 };
 
 export type Option<K> = { key: K; label: string; count: number };
 
 export type SpinOptions = {
   genres: Option<GenreKey>[];
+  /** Best first, then Unrated; counts are of Listened albums. Empty if nothing's been listened to. */
+  ratings: Option<Rating | null>[];
+  heartedCount: number;
   artists: Option<string>[];
   /** Oldest and newest release year across the entries, or null if none have one. */
   yearBounds: YearRange | null;
 };
 
 export const UNKNOWN_GENRE_LABEL = "Unknown";
+export const UNRATED_LABEL = "Unrated";
 
 const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
 
@@ -68,7 +81,19 @@ export function spinOptions(entries: SpinnableEntry[]): SpinOptions {
   const years = entries.map(releaseYear).filter((y): y is number => y !== null);
   const yearBounds: YearRange | null = years.length > 0 ? [Math.min(...years), Math.max(...years)] : null;
 
-  return { genres, artists, yearBounds };
+  const listened = entries.filter((e) => e.status === "listened");
+  const ratingCounts = countBy(listened.map((e) => e.rating));
+  const ratings =
+    listened.length > 0
+      ? [...[...RATINGS].reverse(), null].map((key) => ({
+          key,
+          label: key ? RATING_LABELS[key] : UNRATED_LABEL,
+          count: ratingCounts.get(key) ?? 0,
+        }))
+      : [];
+  const heartedCount = listened.filter((e) => e.hearted).length;
+
+  return { genres, ratings, heartedCount, artists, yearBounds };
 }
 
 /** Whether the year filter actually narrows anything, given the full range. */
@@ -86,6 +111,8 @@ export function filterPool<T extends SpinnableEntry>(
     if (!filters.lists[entry.status]) return false;
     if (filters.excludedGenres.has(entry.album.genre)) return false;
     if (filters.excludedArtists.has(entry.album.artist)) return false;
+    if (filters.heartedOnly && !entry.hearted) return false;
+    if (entry.status === "listened" && filters.excludedRatings.has(entry.rating)) return false;
     if (years) {
       const year = releaseYear(entry);
       if (year === null || year < years[0] || year > years[1]) return false;

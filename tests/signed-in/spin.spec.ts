@@ -34,8 +34,8 @@ test("spins a random album from the filtered pool", async ({ page, seed }) => {
   // The usual album actions work from the spinner, and the result updates in place
   await result.click();
   await page.getByRole("dialog").getByRole("button", { name: "Mark as listened" }).click();
-  await expect(page.getByRole("dialog").getByText(/^Listened /)).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog").getByText("How was it?")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Skip" }).click();
   await expect(result).toContainText("R&B · 2016 · Listened");
 });
 

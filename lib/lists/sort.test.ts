@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { filterEntries, nextSort, parseListParams, sortEntries, type SortableEntry } from "./sort";
+import { filterEntries, nextSort, parseListParams, sortEntries, sortKeysFor, type SortableEntry } from "./sort";
 
 function entry(
   id: string,
@@ -63,6 +63,17 @@ describe("sortEntries", () => {
     expect(ids(sortEntries(byGenre, "genre", "desc"))).toEqual(["rnb1a", "rnb1b", "rnb2", "pop", "alt", "none"]);
   });
 
+  it("orders by rating best first, hearted first within a rating, unrated last", () => {
+    const rated = (id: string, rating: 1 | 2 | 3 | null, hearted = false): SortableEntry => ({
+      ...entry(id, id, "A", null, "2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z"),
+      rating,
+      hearted,
+    });
+    const list = [rated("meh", 2), rated("none", null), rated("loved", 3), rated("lovedHeart", 3, true), rated("no", 1)];
+    expect(ids(sortEntries(list, "rating", "desc"))).toEqual(["lovedHeart", "loved", "meh", "no", "none"]);
+    expect(ids(sortEntries(list, "rating", "asc"))).toEqual(["no", "meh", "lovedHeart", "loved", "none"]);
+  });
+
   it("does not mutate the input", () => {
     const copy = [...entries];
     sortEntries(entries, "title", "asc");
@@ -93,16 +104,16 @@ describe("filterEntries", () => {
 
 describe("parseListParams", () => {
   it("defaults to order made, newest first", () => {
-    expect(parseListParams({})).toEqual({ sort: "added", dir: "desc", q: "" });
+    expect(parseListParams({}, "listened")).toEqual({ sort: "added", dir: "desc", q: "" });
   });
 
   it("uses the sort's default direction when none is given", () => {
-    expect(parseListParams({ sort: "title" })).toEqual({ sort: "title", dir: "asc", q: "" });
-    expect(parseListParams({ sort: "genre" })).toEqual({ sort: "genre", dir: "asc", q: "" });
+    expect(parseListParams({ sort: "title" }, "listened")).toEqual({ sort: "title", dir: "asc", q: "" });
+    expect(parseListParams({ sort: "genre" }, "listened")).toEqual({ sort: "genre", dir: "asc", q: "" });
   });
 
   it("falls back on invalid values instead of throwing", () => {
-    expect(parseListParams({ sort: "rating", dir: "sideways", q: "x".repeat(500) })).toEqual({
+    expect(parseListParams({ sort: "plays", dir: "sideways", q: "x".repeat(500) }, "listened")).toEqual({
       sort: "added",
       dir: "desc",
       q: "",
@@ -110,10 +121,26 @@ describe("parseListParams", () => {
   });
 
   it("takes the first value of repeated params", () => {
-    expect(parseListParams({ sort: ["artist", "title"], q: ["amy"] })).toMatchObject({
+    expect(parseListParams({ sort: ["artist", "title"], q: ["amy"] }, "listened")).toMatchObject({
       sort: "artist",
       q: "amy",
     });
+  });
+});
+
+describe("sortKeysFor", () => {
+  it("only offers the rating sort on Listened", () => {
+    expect(sortKeysFor("listened")).toContain("rating");
+    expect(sortKeysFor("want_to_listen")).not.toContain("rating");
+  });
+
+  it("falls back from a rating sort on Want to Listen", () => {
+    expect(parseListParams({ sort: "rating", q: "amy" }, "want_to_listen")).toEqual({
+      sort: "added",
+      dir: "desc",
+      q: "amy",
+    });
+    expect(parseListParams({ sort: "rating" }, "listened")).toEqual({ sort: "rating", dir: "desc", q: "" });
   });
 });
 

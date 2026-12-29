@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { catalogAlbumUrl } from "@/lib/catalog/links";
 import type { AlbumSummary } from "@/lib/schemas/album";
-import { entryStatusSchema, listEntryRowSchema, type EntryStatus } from "@/lib/schemas/entry";
+import { entryStatusSchema, listEntryRowSchema, type EntryStatus, type Rating } from "@/lib/schemas/entry";
 
 import type { Database } from "./database.types";
 
@@ -30,7 +30,7 @@ export async function getEntryStatuses(
   );
 }
 
-export type AddEntryResult = { status: "added" } | { status: "exists" };
+export type AddEntryResult = { status: "added"; entryId: string } | { status: "exists" };
 
 /** Adds an album to one of the user's lists. Listened entries are stamped as heard now. */
 export async function addEntry(
@@ -39,16 +39,20 @@ export async function addEntry(
   albumId: string,
   status: EntryStatus,
 ): Promise<AddEntryResult> {
-  const { error } = await supabase.from("listening_entries").insert({
-    user_id: userId,
-    album_id: albumId,
-    status,
-    listened_at: status === "listened" ? new Date().toISOString() : null,
-  });
+  const { data, error } = await supabase
+    .from("listening_entries")
+    .insert({
+      user_id: userId,
+      album_id: albumId,
+      status,
+      listened_at: status === "listened" ? new Date().toISOString() : null,
+    })
+    .select("id")
+    .single();
 
   if (error?.code === UNIQUE_VIOLATION) return { status: "exists" };
   if (error) throw error;
-  return { status: "added" };
+  return { status: "added", entryId: data.id };
 }
 
 export type ListEntry = {
@@ -56,6 +60,9 @@ export type ListEntry = {
   status: EntryStatus;
   addedAt: string;
   listenedAt: string | null;
+  /** Only ever set on listened entries. */
+  rating: Rating | null;
+  hearted: boolean;
   album: AlbumSummary;
 };
 
@@ -63,7 +70,9 @@ export type ListEntry = {
 export async function listEntries(supabase: Client, status: EntryStatus): Promise<ListEntry[]> {
   const { data, error } = await supabase
     .from("listening_entries")
-    .select("id, status, added_at, listened_at, albums (id, name, artist, cover_url, release_date, genre)")
+    .select(
+      "id, status, added_at, listened_at, rating, hearted, albums (id, name, artist, cover_url, release_date, genre)",
+    )
     .eq("status", status)
     .order("added_at", { ascending: false });
   if (error) throw error;
@@ -73,6 +82,8 @@ export async function listEntries(supabase: Client, status: EntryStatus): Promis
     status: row.status,
     addedAt: row.added_at,
     listenedAt: row.listened_at,
+    rating: row.rating,
+    hearted: row.hearted,
     album: {
       id: row.albums.id,
       name: row.albums.name,
@@ -92,6 +103,20 @@ export async function markListened(supabase: Client, entryId: string): Promise<b
     .update({ status: "listened", listened_at: new Date().toISOString() })
     .eq("id", entryId)
     .eq("status", "want_to_listen")
+    .select("id");
+  if (error) throw error;
+  return data.length > 0;
+}
+
+export type Reaction = { rating?: Rating | null; hearted?: boolean };
+
+/** Sets a listened entry's rating and/or heart. Returns false unless a listened entry of this user's matched. */
+export async function setReaction(supabase: Client, entryId: string, reaction: Reaction): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("listening_entries")
+    .update(reaction)
+    .eq("id", entryId)
+    .eq("status", "listened")
     .select("id");
   if (error) throw error;
   return data.length > 0;

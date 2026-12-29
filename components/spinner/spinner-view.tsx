@@ -6,11 +6,12 @@ import { useMemo, useState } from "react";
 
 import { AlbumCover } from "@/components/albums/album-cover";
 import { EntryDetail } from "@/components/lists/entry-detail";
+import { RatePrompt } from "@/components/lists/rate-prompt";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
-import type { EntryStatus } from "@/lib/schemas/entry";
+import type { EntryStatus, Rating } from "@/lib/schemas/entry";
 import {
   ALL_SELECTED,
   filterPool,
@@ -32,6 +33,7 @@ export function SpinnerView({ entries }: { entries: ListEntry[] }) {
   const [resultId, setResultId] = useState<string | null>(null);
   const [spins, setSpins] = useState(0);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [rating, setRating] = useState(false);
 
   const options = useMemo(() => spinOptions(entries), [entries]);
   const pool = useMemo(() => filterPool(entries, filters, options.yearBounds), [entries, filters, options]);
@@ -87,6 +89,29 @@ export function SpinnerView({ entries }: { entries: ListEntry[] }) {
           ))}
         </FilterSection>
 
+        {options.ratings.length > 0 ? (
+          <FilterSection title="Rating" summary={ratingSummary(options.ratings, filters)}>
+            <p className="pb-1 text-xs text-muted-foreground">Applies to Listened albums.</p>
+            {options.ratings.map((option) => (
+              <CheckboxRow
+                key={option.label}
+                label={option.label}
+                count={option.count}
+                checked={!filters.excludedRatings.has(option.key)}
+                onCheckedChange={(checked) => update({ excludedRatings: toggled(filters.excludedRatings, option.key, checked) })}
+              />
+            ))}
+            <div className="mt-2 border-t pt-2">
+              <CheckboxRow
+                label="Only hearted albums"
+                count={options.heartedCount}
+                checked={filters.heartedOnly}
+                onCheckedChange={(heartedOnly) => update({ heartedOnly })}
+              />
+            </div>
+          </FilterSection>
+        ) : null}
+
         <FilterSection
           title="Genres"
           summary={selectionSummary(countSelected(options.genres, filters.excludedGenres), options.genres.length)}
@@ -133,8 +158,18 @@ export function SpinnerView({ entries }: { entries: ListEntry[] }) {
         </Button>
       </div>
 
-      <Dialog open={detailOpen && result !== null} onOpenChange={setDetailOpen}>
-        {result ? <EntryDetail key={result.id} entry={result} /> : null}
+      <Dialog
+        open={detailOpen && result !== null}
+        onOpenChange={(open) => {
+          setDetailOpen(open);
+          if (!open) setRating(false);
+        }}
+      >
+        {result && rating ? (
+          <RatePrompt key={`rate-${result.id}`} entryId={result.id} album={result.album} />
+        ) : result ? (
+          <EntryDetail key={result.id} entry={result} onMarkedListened={() => setRating(true)} />
+        ) : null}
       </Dialog>
     </main>
   );
@@ -150,6 +185,22 @@ function listsSummary(lists: SpinFilters["lists"]): string {
   if (lists.want_to_listen) return LIST_LABELS.want_to_listen;
   if (lists.listened) return LIST_LABELS.listened;
   return "None";
+}
+
+/** "All", "2 of 4", "Hearted only", or both, e.g. "Hearted · 2 of 4". */
+function ratingSummary(options: Option<Rating | null>[], filters: SpinFilters): string {
+  const selected = countSelected(options, filters.excludedRatings);
+  const ratings = selected === options.length ? null : selectionSummary(selected, options.length);
+  if (filters.heartedOnly) return ratings ? `Hearted · ${ratings}` : "Hearted only";
+  return ratings ?? "All";
+}
+
+/** A copy of an exclusion set with `key` included (checked) or excluded (unchecked). */
+function toggled<K>(excluded: ReadonlySet<K>, key: K, checked: boolean): ReadonlySet<K> {
+  const next = new Set(excluded);
+  if (checked) next.delete(key);
+  else next.add(key);
+  return next;
 }
 
 function countSelected<K>(options: Option<K>[], excluded: ReadonlySet<K>): number {

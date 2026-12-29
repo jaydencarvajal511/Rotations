@@ -11,6 +11,8 @@ const { saveAlbum, getAlbumDetails } = vi.hoisted(() => ({
   getAlbumDetails: vi.fn(),
 }));
 vi.mock("@/lib/albums/actions", () => ({ saveAlbum, getAlbumDetails }));
+const lists = vi.hoisted(() => ({ rateEntry: vi.fn(), heartEntry: vi.fn() }));
+vi.mock("@/lib/lists/actions", () => lists);
 
 const albums: AlbumSummary[] = [
   {
@@ -92,7 +94,7 @@ describe("AlbumSearchResults", () => {
   });
 
   it("saves and then remembers the album is in rotation", async () => {
-    saveAlbum.mockResolvedValue({ status: "added" });
+    saveAlbum.mockResolvedValue({ status: "added", entryId: "entry-1" });
     render(<AlbumSearchResults albums={albums} initialStatuses={{}} />);
     const { user, dialog } = await openAlbum("Back to Black");
 
@@ -106,13 +108,28 @@ describe("AlbumSearchResults", () => {
   });
 
   it("can add straight to Listened", async () => {
-    saveAlbum.mockResolvedValue({ status: "added" });
+    saveAlbum.mockResolvedValue({ status: "added", entryId: "entry-1" });
     render(<AlbumSearchResults albums={albums} initialStatuses={{}} />);
     const { user, dialog } = await openAlbum("Back to Black");
 
     await user.click(within(dialog).getByRole("button", { name: /add to listened/i }));
     expect(await within(dialog).findByText("Saved to Listened")).toBeInTheDocument();
     expect(saveAlbum).toHaveBeenCalledWith("1", "listened");
+
+    // Straight on to a one-tap reaction for the new entry
+    lists.rateEntry.mockResolvedValue({ status: "ok" });
+    expect(within(dialog).getByText("How was it?")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Liked it" }));
+    expect(lists.rateEntry).toHaveBeenCalledWith("entry-1", 3);
+  });
+
+  it("doesn't offer a reaction after adding to Want to Listen", async () => {
+    saveAlbum.mockResolvedValue({ status: "added", entryId: "entry-1" });
+    render(<AlbumSearchResults albums={albums} initialStatuses={{}} />);
+    const { user, dialog } = await openAlbum("Back to Black");
+    await user.click(within(dialog).getByRole("button", { name: /add to want to listen/i }));
+    await within(dialog).findByText("Saved to Want to Listen");
+    expect(within(dialog).queryByText("How was it?")).not.toBeInTheDocument();
   });
 
   it("marks albums already in a list instead of offering either add", async () => {

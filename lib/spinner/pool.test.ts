@@ -16,14 +16,16 @@ function entry(
   genre: string | null,
   releaseDate: string | null,
   status: SpinnableEntry["status"] = "want_to_listen",
+  rating: SpinnableEntry["rating"] = null,
+  hearted = false,
 ): SpinnableEntry {
-  return { id, status, album: { artist, genre, releaseDate } };
+  return { id, status, rating, hearted, album: { artist, genre, releaseDate } };
 }
 
 const entries = [
   entry("blonde", "Frank Ocean", "R&B", "2016-08-20"),
-  entry("orange", "Frank Ocean", "R&B", "2012-07-10", "listened"),
-  entry("rumours", "Fleetwood Mac", "Rock", "1977-02-04", "listened"),
+  entry("orange", "Frank Ocean", "R&B", "2012-07-10", "listened", 3, true),
+  entry("rumours", "Fleetwood Mac", "Rock", "1977-02-04", "listened", null),
   entry("igor", "Tyler, The Creator", "Rap/Hip Hop", "2019-05-17"),
   entry("mystery", "Ágnes", null, null),
 ];
@@ -99,6 +101,29 @@ describe("filterPool", () => {
       yearBounds,
     );
     expect(ids(result)).toEqual(["blonde", "mystery"]);
+  });
+});
+
+describe("rating filters", () => {
+  it("offers each face and Unrated, counting Listened albums", () => {
+    expect(spinOptions(entries).ratings).toEqual([
+      { key: 3, label: "Liked it", count: 1 },
+      { key: 2, label: "It was okay", count: 0 },
+      { key: 1, label: "Not for me", count: 0 },
+      { key: null, label: "Unrated", count: 1 },
+    ]);
+    expect(spinOptions(entries).heartedCount).toBe(1);
+    expect(spinOptions(entries.filter((e) => e.status === "want_to_listen")).ratings).toEqual([]);
+  });
+
+  it("only filters Listened albums by rating", () => {
+    const result = filterPool(entries, filters({ excludedRatings: new Set([null]) }), yearBounds);
+    // Rumours (listened, unrated) goes; unrated Want to Listen albums stay
+    expect(ids(result)).toEqual(["blonde", "orange", "igor", "mystery"]);
+  });
+
+  it("can narrow to hearted albums", () => {
+    expect(ids(filterPool(entries, filters({ heartedOnly: true }), yearBounds))).toEqual(["orange"]);
   });
 });
 
