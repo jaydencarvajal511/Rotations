@@ -62,7 +62,7 @@ Status is one of **Done**, **Planned** (agreed, details may still move), or **Ex
 
 Each album stores Deezer's primary (first-listed) genre, fetched when the album is saved. The Genre sort groups albums A→Z by genre, then by artist and title within a genre, with unknown genres last. Rows show the genre while sorted by it; the album popup shows "Artist • Year • Genre". Albums saved before the column existed are filled in by `scripts/backfill-genres.mjs`. Deezer genres are coarse (around 20 top-level ones like "Pop", "Rap/Hip Hop", "Alternative"), which suits casual grouping.
 
-#### 2. Album spinner — Planned
+#### 2. Album spinner — Done
 
 For when you can't decide what to listen to: a page that picks a random album from your catalog.
 
@@ -73,6 +73,7 @@ For when you can't decide what to listen to: a page that picks a random album fr
   - **Genres:** a checkbox for each genre in your albums, plus "Unknown" for albums the catalog gave no genre.
   - **Release year:** a range slider spanning your oldest to newest album.
   - **Artists:** a checkbox per artist, with a search box and select all / none, since this list can run long.
+  - **Rating:** a checkbox per face plus "Unrated", and "Only hearted albums". These apply to Listened albums only; Want to Listen albums pass through. Shown only when you have Listened albums.
   - **Adjectives:** added once adjectives exist.
 - The result shows the cover large, with "Spin again" and the album's usual actions (e.g. Mark as listened).
 - Purely client-side over the user's entries — no schema changes. Avoid landing on the same album twice in a row when the pool has more than one.
@@ -82,14 +83,12 @@ For when you can't decide what to listen to: a page that picks a random album fr
 
 Release years are effectively always present: Deezer's album endpoint returned a full date for every album sampled (250 of 250, including bootlegs, demos and old reissues). `release_date` is nullable only as a guard, so the slider has no "unknown year" option; an album without a year stays in the pool unless the slider is narrowed.
 
-#### 3. Rating and heart — Planned
+#### 3. Rating and heart — Done
 
 Two independent, optional reactions for Listened albums:
 
-- **Rating:** a three-point smiley scale instead of numbers or stars (e.g. didn't like it / it was fine / loved it). Ideally offered right when an album is marked as listened, in one tap, and changeable later from the album popup.
-- **Heart:** a toggle that can be added on top of any rating. What it means is up to each user (all-time favorite, comfort album, one to revisit). It also covers what a separate favorites feature would have done.
-
-Open question: which faces and labels.
+- **Rating:** three faces instead of numbers or stars: Frown "Not for me", Meh "It was okay", Smile "Liked it". A "How was it?" step offers it in one tap right after an album is marked as listened (from the popup, the spinner, or Search's "Add to Listened"); "Skip" leaves it unrated. It can be changed or cleared later from the album popup (tap the selected face again to clear). Listened rows show the face, and the Listened list can sort by rating (best first, hearted first within a rating, unrated last).
+- **Heart:** a toggle that can be added on top of any rating. What it means is up to each user (all-time favorite, comfort album, one to revisit). It also covers what a separate favorites feature would have done. It lives on the Listened rows themselves (right edge on phones, bottom-right corner of the card layout), not next to the faces, so it doesn't read as a fourth rating option.
 
 Both are Listened-only: you can't rate or heart an album you haven't heard.
 
@@ -102,8 +101,8 @@ Open questions: the starting list, whether it's grouped (mood / energy / verdict
 ### Proposed order
 
 1. Sort by genre (done)
-2. Spinner
-3. Rating and heart
+2. Spinner (done)
+3. Rating and heart (done)
 4. Adjectives, then add them as a spinner filter
 
 ## Target architecture
@@ -151,20 +150,21 @@ listening_entries (
   status text not null check (status in ('want_to_listen', 'listened')),
   added_at timestamptz default now(),
   listened_at timestamptz,
-  unique (user_id, album_id)
+  rating smallint check (rating between 1 and 3),   -- phase 2; Listened only
+  hearted boolean not null default false,           -- phase 2; Listened only, independent of rating
+  unique (user_id, album_id),
+  check (rating is null or status = 'listened'),
+  check (not hearted or status = 'listened')
 )
 ```
 
 RLS policy shape: users can only select/insert/update/delete `listening_entries` rows where `user_id = auth.uid()`. `albums` is readable by anyone (it's just cached public metadata), writable only via server-side upsert when an album is saved.
 
+Rating and heart live on the entry, so the existing `listening_entries` RLS already covers them.
+
 ### Proposed for phase 2 (not built)
 
 ```sql
--- Rating and heart live on the entry, so existing listening_entries RLS already covers them
-alter table listening_entries
-  add column rating smallint check (rating between 1 and 3),
-  add constraint rating_only_when_listened check (rating is null or status = 'listened');
-
 -- Adjectives: a fixed vocabulary plus a join table, so labels can be renamed
 -- without rewriting entries, and stats can count by adjective
 descriptors (
@@ -176,14 +176,9 @@ entry_descriptors (
   descriptor_id smallint references descriptors(id),
   primary key (entry_id, descriptor_id)
 )
-
--- Heart: independent of the rating, Listened albums only
-alter table listening_entries
-  add column hearted boolean not null default false,
-  add constraint heart_only_when_listened check (not hearted or status = 'listened');
 ```
 
-Rating and heart need no new RLS policies. `descriptors` and `entry_descriptors` do (descriptors readable by authenticated users; entry_descriptors scoped through the owning entry's `user_id`). Per CLAUDE.md, those policies get explicit sign-off before they're written.
+`descriptors` and `entry_descriptors` do (descriptors readable by authenticated users; entry_descriptors scoped through the owning entry's `user_id`). Per CLAUDE.md, those policies get explicit sign-off before they're written.
 
 ## Deploying schema changes
 
